@@ -769,12 +769,20 @@ def wrap_text(text, max_width, font="Arial", fontsize=60):
     font = ImageFont.truetype(font, fontsize)
     max_width = int(max_width)
 
+    # PATCH (syklo): measure line height from font METRICS (ascent+descent), not
+    # the ink bbox of the sampled string. MoviePy lays multi-line text out at the
+    # font's line height, so ink-based measurement under-sizes the clip box and
+    # the first line's top gets cut — Spanish accents (ó/ú/á) visibly clipped on
+    # 3-line subtitles. Metrics-based height can only over-size, never clip.
+    ascent, descent = font.getmetrics()
+    line_height = ascent + descent
+
     def get_text_size(inner_text):
         inner_text = inner_text.strip()
         if not inner_text:
-            return 0, fontsize
+            return 0, line_height
         left, top, right, bottom = font.getbbox(inner_text)
-        return right - left, bottom - top
+        return right - left, line_height
 
     width, height = get_text_size(text)
     if width <= max_width:
